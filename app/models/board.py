@@ -5,5 +5,5 @@ class Board(Base):
     __tablename__ = "boards"
 
     id = Column(Integer, primary_key=True)
-    title = Column(String)
+    title = Column(String, nullable=False)
     owner_id = Column(Integer, ForeignKey("users.id"))
