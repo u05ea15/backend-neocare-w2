@@ -1,0 +1,63 @@
+from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
+from typing import Optional
+
+#Schema para la creación de tarjeta
+class CardBase(BaseModel):
+    #campos que el cliente debe completar
+    board_id: int 
+    list_id: int
+
+    #titulo tiene que ser obligatorio
+    title: str = Field(..., max_length=80)
+
+    #campos opcionales
+    description: Optional[str] = None
+    due_date : Optional[datetime] = None
+
+    #validación de due_date (si existe)
+    @field_validator('due_date')
+    @classmethod
+    def validate_due_date(cls, v):
+        if v is not None and v < datetime.now():
+            raise ValueError('La fecha límite no puede ser una fecha pasada.')
+        return v
+    
+#Schema para la creación de tarjeta
+class CardCreate(CardBase):
+    pass
+
+
+    
+# 2. CARDUPDATE (ENTRADA: PATCH/PUT /cards/{id})
+# Definición para actualizar: Todos los campos que se pueden cambiar son opcionales.
+# -----------------------------------------------------
+class CardUpdate(BaseModel):
+    board_id: Optional[int] = None
+    list_id: Optional[int] = None
+    
+    title: Optional[str] = Field(None, max_length=80)
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None
+    
+    # Reutilizamos el validador
+    @field_validator('due_date')
+    @classmethod
+    def validate_due_date(cls, v):
+        if v is not None and v < datetime.now():
+            raise ValueError('La fecha límite no puede ser una fecha pasada.')
+        return v
+    
+# 3. CARDREAD (SALIDA: GETs y Respuestas POST/PUT) filtrar
+# Definición para la respuesta: Incluye IDs y los Timestamps.
+# -----------------------------------------------------
+class CardRead(CardBase):
+    id: int
+    user_id: int
+    
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        # Configuración esencial para FastAPI y SQLAlchemy/ORMs.
+        from_attributes = True

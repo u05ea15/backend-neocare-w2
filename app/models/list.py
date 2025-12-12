@@ -7,3 +7,4 @@ class List(Base):
     id = Column(Integer, primary_key=True)
     title = Column(String)
     board_id = Column(Integer, ForeignKey("boards.id"))
+    
