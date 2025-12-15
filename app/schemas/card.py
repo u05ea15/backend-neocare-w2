@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
+
 
 #Schema para la creación de tarjeta
 class CardBase(BaseModel):
@@ -19,8 +20,14 @@ class CardBase(BaseModel):
     @field_validator('due_date')
     @classmethod
     def validate_due_date(cls, v):
-        if v is not None and v < datetime.now():
-            raise ValueError('La fecha límite no puede ser una fecha pasada.')
+        if v is not None:
+        # Asegurarnos de que v tenga zona horaria
+            now = datetime.now(timezone.utc)
+            if v.tzinfo is None:
+                v = v.replace(tzinfo=timezone.utc)
+                # datetime actual en UTC    
+            elif v < now:
+                raise ValueError('La fecha límite no puede ser una fecha pasada.')
         return v
     
 #Schema para la creación de tarjeta
@@ -44,8 +51,14 @@ class CardUpdate(BaseModel):
     @field_validator('due_date')
     @classmethod
     def validate_due_date(cls, v):
-        if v is not None and v < datetime.now():
-            raise ValueError('La fecha límite no puede ser una fecha pasada.')
+        if v is not None:
+        # Asegurarnos de que v tenga zona horaria
+            now = datetime.now(timezone.utc)
+            if v.tzinfo is None:
+                v = v.replace(tzinfo=timezone.utc)
+                # datetime actual en UTC
+            elif v < now:
+                raise ValueError('La fecha límite no puede ser una fecha pasada.')
         return v
     
 # 3. CARDREAD (SALIDA: GETs y Respuestas POST/PUT) filtrar

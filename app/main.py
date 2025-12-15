@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from app.routers import auth, card
 #Elena
 from fastapi.middleware.cors import CORSMiddleware
-
+#from fastapi.security import OAuth2PasswordBearer
+#from typing_extensions import Annotated
 
 app = FastAPI()
 
@@ -24,6 +25,13 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(card.router)
 
+#oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+
 @app.get("/")
 def root():
     return {"message": "API funcionando"}
+
+#@app.get("/items")
+#async def read_items(token: Annotated[str, Depends(oauth2_scheme)]):
+#    return {"token": token}

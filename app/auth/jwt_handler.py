@@ -9,7 +9,7 @@ def create_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None
     if expires_delta is None:
         expires_delta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     expire = datetime.utcnow() + expires_delta
-    to_encode.update({"exp": int(expire.timestamp())})
+    to_encode.update({"exp": expire.timestamp()})
     token = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return token
 
@@ -27,3 +27,4 @@ def decode_token(token: str) -> Dict[str, Any]:
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    

@@ -1,54 +1,56 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, status, APIRouter
 from app.models.card import Card
 from sqlalchemy.orm import Session
 from .auth import get_db #funcion de jesus de conexion a la BD
 from app.schemas.card import CardCreate, CardRead, CardUpdate
-from fastapi import APIRouter
 from app.models.user import User
 from app.auth.jwt_handler import decode_token #funcion de jesus
 from app.models.board import Board
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 
 router = APIRouter(prefix="/card" # Prefijo base para todos los endpoints de este archivo
                    , tags=["Card"]) 
 
 
-
+security = HTTPBearer()
 #obtener el usuario apartir del JWT
-def get_current_user(
-    #extraer el token del header Authorization
-    token: str = Depends(OAuth2PasswordBearer(tokenUrl="/auth/login")),
-    db: Session = Depends(get_db)
-):
-    """
-    Extrae el usuario desde el token JWT.
-    Si el token es inválido o el usuario no existe → error 401.
-    """
-    try:
-        payload = decode_token(token)   
-        user_id = payload.get("id")
-    except:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado."
-        )
 
-    # buscar el usuario en la BD
+def get_current_from_header(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+    ):
+
+    token = credentials.credentials  # ← SOLO el token, sin "Bearer"
+    print("TOKEN RECIBIDO:", token)
+
+    #try:
+    payload = decode_token(token)
+    print("PAYLOAD:", payload)
+    user_id = payload.get("user_id")
+    #except:
+    #    raise HTTPException(
+    #        status_code=status.HTTP_401_UNAUTHORIZED,
+    #        detail="Token inválido o expirado"
+    #    )
+
     user = db.query(User).filter(User.id == user_id).first()
 
-    if user is None:
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuario no encontrado."
+            detail="Usuario no encontrado"
         )
 
     return user
 
 
+
+
 @router.post("/", response_model=CardRead)
 def create_card(data: CardCreate,
                 db: Session = Depends(get_db), 
-                current_user: User = Depends(get_current_user)):
+                current_user: User = Depends(get_current_from_header)):
     """endpoint para crear una tarjeta"""
     card_instance = Card(
         board_id=data.board_id,
@@ -67,7 +69,7 @@ def create_card(data: CardCreate,
 
 
 @router.get("/", response_model=list[CardRead])
-def get_cards_board(board_id:int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_cards_board(board_id:int, db: Session = Depends(get_db), current_user: User = Depends(get_current_from_header)):
     """listar tarjetas por tablero"""
     board = db.query(Board).filter(Board.id == board_id).first()
 
@@ -85,7 +87,7 @@ def get_cards_board(board_id:int, db: Session = Depends(get_db), current_user: U
 def get_card(id: int,
              board_id: int,
              db: Session = Depends(get_db),
-             current_user: User = Depends(get_current_user)
+             current_user: User = Depends(get_current_from_header)
              ):
     """ver una tarjeta en detalle"""
     board = db.query(Board).filter(Board.id == board_id).first()
@@ -109,7 +111,7 @@ def update_card(
     board_id:int,
     data: CardUpdate, 
     db: Session = Depends(get_db), 
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_from_header)
     ):
     """actulizar una tarjeta"""
 
@@ -131,7 +133,7 @@ def update_card(
 def delete_card(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_from_header)
 ):
     """borrar una tarjeta"""
     card = db.query(Card).filter(
